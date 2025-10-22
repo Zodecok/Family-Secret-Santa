@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Family Secret Santa</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 500px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 10px;
+            color: #333;
+            font-weight: 600;
+            font-size: 1.1em;
+        }
+
+        select {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 1.1em;
+            background: white;
+            cursor: pointer;
+            transition: border-color 0.3s;
+        }
+
+        select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.2em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .confirmation-modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .confirmation-modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 450px;
+            width: 90%;
+            text-align: center;
+        }
+
+        .modal-content h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+        }
+
+        .modal-content p {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+            line-height: 1.6;
+        }
+
+        .modal-content .selected-name {
+            font-weight: bold;
+            color: #667eea;
+            font-size: 1.3em;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 15px;
+        }
+
+        .modal-buttons button {
+            flex: 1;
+        }
+
+        .btn-cancel {
+            background: #ddd;
+            color: #333;
+        }
+
+        .btn-cancel:hover {
+            background: #ccc;
+        }
+
+        .reveal-section {
+            display: none;
+            text-align: center;
+            animation: fadeIn 0.5s;
+        }
+
+        .reveal-section.show {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .reveal-section h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+        }
+
+        .recipient-name {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 15px;
+            font-size: 2em;
+            font-weight: bold;
+            margin: 30px 0;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+        }
+
+        .message {
+            color: #666;
+            font-size: 1.1em;
+            line-height: 1.6;
+            margin-bottom: 20px;
+        }
+
+        .error-message {
+            color: #dc3545;
+            margin-top: 10px;
+            font-size: 0.95em;
+            display: none;
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        .snowflakes {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: -1;
+        }
+    </style>
+</head>
+<body>
+    <div class="snowflakes" aria-hidden="true"></div>
+
+    <div class="container">
+        <h1>🎄 Secret Santa 🎁</h1>
+        <p class="subtitle">Find out who you're buying for!</p>
+
+        <div id="selectionForm">
+            <div class="form-group">
+                <label for="participantSelect">Select your name:</label>
+                <select id="participantSelect">
+                    <option value="">-- Choose your name --</option>
+                </select>
+                <div class="error-message" id="errorMessage">Please select your name</div>
+            </div>
+            <button id="submitBtn" onclick="handleSubmit()">Reveal My Secret Santa</button>
+        </div>
+
+        <div id="revealSection" class="reveal-section">
+            <h2>You are Secret Santa for:</h2>
+            <div class="recipient-name" id="recipientName"></div>
+            <p class="message">Remember to keep it a secret! 🤫</p>
+            <button onclick="resetForm()">Start Over</button>
+        </div>
+    </div>
+
+    <!-- Confirmation Modal -->
+    <div id="confirmationModal" class="confirmation-modal">
+        <div class="modal-content">
+            <h2>⚠️ Confirm Your Selection</h2>
+            <p>You selected:<br><span class="selected-name" id="selectedNameDisplay"></span></p>
+            <p>Is this <strong>YOUR</strong> name?</p>
+            <div class="modal-buttons">
+                <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+                <button onclick="confirmSelection()">Yes, That's Me!</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Embedded data
+        const participants = [
+            { id: 1, firstName: "Penny", lastName: "Horton" },
+            { id: 2, firstName: "Steven", lastName: "Horton" },
+            { id: 3, firstName: "Harry", lastName: "Horton" },
+            { id: 4, firstName: "Connor", lastName: "Horton" },
+            { id: 5, firstName: "Dani", lastName: "Blackburn" },
+            { id: 6, firstName: "Paul", lastName: "Blackburn" },
+            { id: 7, firstName: "Dillyn", lastName: "Blackburn" },
+            { id: 8, firstName: "Cooper", lastName: "Blackburn" },
+            { id: 9, firstName: "Cal", lastName: "Hope" },
+            { id: 10, firstName: "Brad", lastName: "Pounder" },
+            { id: 11, firstName: "Brooke", lastName: "Pounder" },
+            { id: 12, firstName: "Nathaniel", lastName: "Pounder" }
+        ];
+
+        // Hardcoded pairings (giver ID -> receiver ID)
+        const pairings = {
+            "1": 9,
+            "2": 5,
+            "3": 7,
+            "4": 11,
+            "5": 2,
+            "6": 4,
+            "7": 10,
+            "8": 12,
+            "9": 6,
+            "10": 8,
+            "11": 1,
+            "12": 3
+        };
+
+        let selectedParticipantId = null;
+
+        // Populate dropdown
+        function populateDropdown() {
+            const select = document.getElementById('participantSelect');
+            participants.forEach(participant => {
+                const option = document.createElement('option');
+                option.value = participant.id;
+                option.textContent = `${participant.firstName} ${participant.lastName}`;
+                select.appendChild(option);
+            });
+        }
+
+        function handleSubmit() {
+            const select = document.getElementById('participantSelect');
+            const errorMessage = document.getElementById('errorMessage');
+
+            if (!select.value) {
+                errorMessage.classList.add('show');
+                return;
+            }
+
+            errorMessage.classList.remove('show');
+            selectedParticipantId = parseInt(select.value);
+
+            // Show confirmation modal
+            const selectedParticipant = participants.find(p => p.id === selectedParticipantId);
+            const fullName = `${selectedParticipant.firstName} ${selectedParticipant.lastName}`;
+            document.getElementById('selectedNameDisplay').textContent = fullName;
+            document.getElementById('confirmationModal').classList.add('show');
+        }
+
+        function closeModal() {
+            document.getElementById('confirmationModal').classList.remove('show');
+        }
+
+        function confirmSelection() {
+            closeModal();
+
+            // Get recipient
+            const recipientId = pairings[selectedParticipantId.toString()];
+            const recipient = participants.find(p => p.id === recipientId);
+            const recipientFullName = `${recipient.firstName} ${recipient.lastName}`;
+
+            // Hide form, show reveal
+            document.getElementById('selectionForm').style.display = 'none';
+            document.getElementById('recipientName').textContent = recipientFullName;
+            document.getElementById('revealSection').classList.add('show');
+        }
+
+        function resetForm() {
+            document.getElementById('participantSelect').value = '';
+            document.getElementById('selectionForm').style.display = 'block';
+            document.getElementById('revealSection').classList.remove('show');
+            selectedParticipantId = null;
+        }
+
+        // Initialize
+        populateDropdown();
+    </script>
+</body>
+</html>

@@ -1,0 +1,9 @@
+# Secret Santa pairings should not be committed to avoid spoiling the surprise
+pairings.json
+
+# Node modules if any are installed
+node_modules/
+
+# OS files
+.DS_Store
+Thumbs.db
